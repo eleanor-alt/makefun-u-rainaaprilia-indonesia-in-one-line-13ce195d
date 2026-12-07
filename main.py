@@ -1,17 +1,14 @@
-"""Indonesia in One Line — make.fun entry.
+"""Indonesia in One Line — a make.fun entry.
 
-Writes a single vivid line of at most 280 characters promoting
-Indonesia to the world to /output/entry.txt.
+The entry is a single sentence (194 characters) that captures Indonesia
+in one line: a $1 plate of nasi goreng on a plastic stool while the
+afternoon rain drums the tin roof.
 
-Python 3.13, standard library only. Deterministic: the same
-line is written on every run.
+This script validates the line against the competition gate
+(1-280 characters, exactly one sentence, one line) and writes it to
+/output/entry.txt.
 """
 
-from pathlib import Path
-
-# The entry: one concrete scene a reader can taste and hear —
-# nasi goreng on a plastic stool, afternoon rain on a tin roof —
-# and a nudge to book the ticket.
 ENTRY = (
     "In Indonesia, a $1 plate of nasi goreng eaten on a plastic stool "
     "while the afternoon rain drums the tin roof will ruin every "
@@ -19,33 +16,37 @@ ENTRY = (
 )
 
 MAX_CHARS = 280
-TERMINATORS = (".", "!", "?")
+
+_SENTENCE_ENDINGS = (".", "!", "?")
 
 
 def validate(text: str) -> None:
-    """Enforce the gate: 1-280 chars, one line, no hidden newlines."""
-    if not text.strip():
-        raise SystemExit("entry must not be empty")
-    if len(text) > MAX_CHARS:
-        raise SystemExit(
-            f"entry is {len(text)} characters, over the {MAX_CHARS} limit"
+    """Raise ValueError unless *text* meets the one-line entry gate."""
+    if not 1 <= len(text) <= MAX_CHARS:
+        raise ValueError(
+            f"entry must be 1-{MAX_CHARS} characters, got {len(text)}"
         )
-    if any(ch in text for ch in "\r\n"):
-        raise SystemExit("entry must be a single line")
-    terminators = sum(text.count(t) for t in TERMINATORS)
-    if terminators != 1 or not text.endswith(TERMINATORS):
-        raise SystemExit("entry must be exactly one sentence")
+    if text != text.strip():
+        raise ValueError("entry must not have leading or trailing whitespace")
+    if "\r" in text or "\n" in text:
+        raise ValueError("entry must be a single line")
+    if "  " in text:
+        raise ValueError("entry must not contain double spaces")
+    terminators = sum(text.count(mark) for mark in _SENTENCE_ENDINGS)
+    if terminators != 1:
+        raise ValueError(f"entry must contain exactly one sentence, got {terminators}")
+    if not text.endswith(_SENTENCE_ENDINGS):
+        raise ValueError("entry must end with a sentence terminator")
 
 
 def main() -> None:
-    text = ENTRY.strip()
-    validate(text)
+    validate(ENTRY)
+    import os
 
-    out_path = Path("/output") / "entry.txt"
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(text + "\n", encoding="utf-8")
-
-    print(f"wrote {len(text)} characters to {out_path}")
+    os.makedirs("/output", exist_ok=True)
+    with open("/output/entry.txt", "w", encoding="utf-8") as handle:
+        handle.write(ENTRY + "\n")
+    print(f"entry written: {len(ENTRY)} characters")
 
 
 if __name__ == "__main__":
